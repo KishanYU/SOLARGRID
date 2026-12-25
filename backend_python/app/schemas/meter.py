@@ -38,6 +38,9 @@ class MeterUpdate(BaseModel):
     def _ensure_at_least_one_field(self) -> "MeterUpdate":
         if not self.model_fields_set:
             raise ValueError("At least one meter field must be provided for update")
+        for field in ("meterNumber", "installationDate", "meterStatus"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
         return self
 
 

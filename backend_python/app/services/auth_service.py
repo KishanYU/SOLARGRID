@@ -56,6 +56,7 @@ def _load_user_with_context(db: Session, user_id: int) -> UserAccount | None:
         select(UserAccount)
         .options(joinedload(UserAccount.household).joinedload(Household.meter))
         .where(UserAccount.UserID == user_id)
+        .execution_options(populate_existing=True)
     )
     return db.execute(stmt).unique().scalar_one_or_none()
 

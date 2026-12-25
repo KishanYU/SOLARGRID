@@ -15,6 +15,8 @@ from app.database import dispose_engine, validate_database_connection
 from app.middleware.security import CsrfAndOriginMiddleware
 from app.routers.auth import router as auth_router
 from app.routers.health import router as health_router
+from app.routers.households import router as households_router
+from app.routers.meters import router as meters_router
 from app.utils.exceptions import AppException, build_error_payload
 from app.utils.logging_config import configure_logging
 
@@ -142,6 +144,8 @@ def create_app() -> FastAPI:
 
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
+    app.include_router(households_router, prefix="/api")
+    app.include_router(meters_router, prefix="/api")
 
     return app
 
