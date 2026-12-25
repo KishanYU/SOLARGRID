@@ -36,6 +36,7 @@ def build_engine(settings: Settings) -> Engine:
         pool_size=settings.DB_POOL_SIZE,
         max_overflow=settings.DB_MAX_OVERFLOW,
         pool_recycle=settings.DB_POOL_RECYCLE,
+        connect_args={"connect_timeout": 3},
         echo=False,
     )
 

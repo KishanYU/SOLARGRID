@@ -101,6 +101,8 @@ class Settings(BaseSettings):
                 raise RuntimeError("JWT_SECRET_KEY must be at least 32 characters in production.")
             if self.BCRYPT_ROUNDS < 10:
                 raise RuntimeError("BCRYPT_ROUNDS must be at least 10 in production.")
+            if "*" in self.cors_origins:
+                raise RuntimeError("Wildcard CORS origin '*' is invalid with credentialed requests in production.")
 
 
 @lru_cache

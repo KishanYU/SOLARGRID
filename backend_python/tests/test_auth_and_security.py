@@ -8,7 +8,7 @@ import jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.models.user import UserAccount
 from app.schemas.user import UserCreate
 from app.services.auth_service import create_user as service_create_user
@@ -379,6 +379,17 @@ def test_user_creation_validation_password_hash_and_status_toggle(
         )
         assert self_toggle.status_code == 400
 
+        # Missing target user -> 404; invalid status filter -> 400
+        assert (
+            admin_client.patch(
+                "/api/auth/users/9999/status",
+                headers=headers,
+                json={"accountStatus": "INACTIVE"},
+            ).status_code
+            == 404
+        )
+        assert admin_client.get("/api/auth/users", params={"status": "SUSPENDED"}).status_code == 400
+
         # Admin deactivates newly created user, then verify active JWT is immediately rejected
         with TestClient(isolated_app) as arjun_client:
             _login_as(arjun_client, "arjun@solargrid.local", "ArjunStrongPassword1!")
@@ -416,3 +427,28 @@ def test_user_creation_validation_password_hash_and_status_toggle(
     )
     assert cli_admin.userRole == "ADMIN"
     assert cli_admin.houseId is None
+
+
+def test_production_cookies_include_secure_flag(isolated_app, test_settings: Settings, monkeypatch):
+    prod_settings = test_settings.model_copy(
+        update={
+            "ENVIRONMENT": "production",
+            "FRONTEND_URL": "https://solargrid.example.com",
+            "BCRYPT_ROUNDS": 10,
+        }
+    )
+    monkeypatch.setattr("app.middleware.security.get_settings", lambda: prod_settings)
+    isolated_app.dependency_overrides[get_settings] = lambda: prod_settings
+
+    with TestClient(isolated_app) as client:
+        resp = client.post(
+            "/api/auth/login",
+            headers={"Origin": "https://solargrid.example.com"},
+            json={"email": "admin@solargrid.local", "password": "AdminPass123!"},
+        )
+        assert resp.status_code == 200
+        set_cookies = resp.headers.get_list("set-cookie")
+        jwt_cookie = next(c for c in set_cookies if c.startswith("solargrid_token="))
+        xsrf_cookie = next(c for c in set_cookies if c.startswith("XSRF-TOKEN="))
+        assert "Secure" in jwt_cookie
+        assert "Secure" in xsrf_cookie

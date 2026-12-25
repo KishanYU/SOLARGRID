@@ -16,6 +16,7 @@ from app.middleware.security import CsrfAndOriginMiddleware
 from app.routers.auth import router as auth_router
 from app.routers.consumption import router as consumption_router
 from app.routers.contracts import router as contracts_router
+from app.routers.dashboard import router as dashboard_router
 from app.routers.generation import router as generation_router
 from app.routers.health import router as health_router
 from app.routers.households import router as households_router
@@ -154,6 +155,7 @@ def create_app() -> FastAPI:
     app.include_router(consumption_router, prefix="/api")
     app.include_router(contracts_router, prefix="/api")
     app.include_router(settlements_router, prefix="/api")
+    app.include_router(dashboard_router, prefix="/api")
 
     return app
 
