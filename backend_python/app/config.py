@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     CSRF_HEADER_NAME: str = "X-XSRF-TOKEN"
     LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, ge=1, le=1000)
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=900, ge=1, le=86400)
+    BCRYPT_ROUNDS: int = Field(default=12, ge=4, le=14)
 
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
@@ -98,6 +99,8 @@ class Settings(BaseSettings):
                 raise RuntimeError("JWT_SECRET_KEY must be set to a strong secret in production.")
             if len(self.JWT_SECRET_KEY) < 32:
                 raise RuntimeError("JWT_SECRET_KEY must be at least 32 characters in production.")
+            if self.BCRYPT_ROUNDS < 10:
+                raise RuntimeError("BCRYPT_ROUNDS must be at least 10 in production.")
 
 
 @lru_cache

@@ -12,6 +12,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
 from app.database import dispose_engine, validate_database_connection
+from app.middleware.security import CsrfAndOriginMiddleware
+from app.routers.auth import router as auth_router
 from app.routers.health import router as health_router
 from app.utils.exceptions import AppException, build_error_payload
 from app.utils.logging_config import configure_logging
@@ -44,6 +46,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    # Security middleware is added first so CORSMiddleware remains outermost (wraps 403 responses too).
+    app.add_middleware(CsrfAndOriginMiddleware)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -59,9 +64,11 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(AppException)
     async def handle_app_exception(_request: Request, exc: AppException) -> JSONResponse:
+        headers = {"Retry-After": str(settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS)} if exc.status_code == 429 else None
         return JSONResponse(
             status_code=exc.status_code,
             content=build_error_payload(exc.code, exc.message, exc.details),
+            headers=headers,
         )
 
     @app.exception_handler(RequestValidationError)
@@ -134,6 +141,7 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(health_router, prefix="/api")
+    app.include_router(auth_router, prefix="/api")
 
     return app
 
