@@ -2,11 +2,41 @@ node_modules/
 backend/node_modules/
 frontend/node_modules/
 frontend/dist/
+frontend/.vite/
 .env
 backend/.env
-frontend/.env
+backend_python/.env
+backend_python/.env.*
+!backend_python/.env.example
+!frontend/.env.example
 .env.local
 backend/.env.local
 frontend/.env.local
+
+# Python environments & bytecode
+.venv/
+venv/
+env/
+backend_python/.venv/
+backend_python/venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Logs & temporary files
 *.log
+logs/
+backend_python/logs/
+*.tmp
+*.swp
+
+# OS files
 .DS_Store
+Thumbs.db
+desktop.ini
