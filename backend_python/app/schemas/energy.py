@@ -6,7 +6,10 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import (
     ORM_BASE_CONFIG,
+    ComputedDecimal,
     Decimal10_2,
+    HouseholdRoleType,
+    MeterStatusType,
     NonNegativeDecimal,
     StrictDate,
 )
@@ -82,3 +85,61 @@ class EnergyConsumptionResponse(BaseModel):
     HouseID: int | None = None
     OwnerName: str | None = None
     MeterNumber: str | None = None
+
+
+class ReportingPeriodSchema(BaseModel):
+    """Reporting period metadata for energy balance calculations."""
+
+    label: str
+    monthKey: str | None = None
+    startDate: str | None = None
+    endDate: str | None = None
+
+
+class EnergyBalanceTotalsSchema(BaseModel):
+    """Aggregate energy balance totals for a reporting period."""
+
+    generatedUnits: ComputedDecimal
+    consumedUnits: ComputedDecimal
+    surplusUnits: ComputedDecimal
+    deficitUnits: ComputedDecimal
+    netBalance: ComputedDecimal
+
+
+class HouseholdEnergyBalanceItem(BaseModel):
+    """Period-matched household energy balance entry."""
+
+    houseId: int
+    ownerName: str
+    address: str
+    householdRole: HouseholdRoleType
+    meterNumber: str | None = None
+    meterStatus: MeterStatusType | None = None
+    generatedUnits: ComputedDecimal
+    consumedUnits: ComputedDecimal
+    surplusUnits: ComputedDecimal
+    deficitUnits: ComputedDecimal
+    netBalance: ComputedDecimal
+
+
+class MonthlyHouseholdBalanceItem(BaseModel):
+    """Calendar-month grouped household energy summary entry."""
+
+    periodMonth: str
+    monthKey: str
+    houseId: int
+    ownerName: str
+    householdRole: HouseholdRoleType
+    generatedUnits: ComputedDecimal
+    consumedUnits: ComputedDecimal
+    surplusUnits: ComputedDecimal
+    deficitUnits: ComputedDecimal
+
+
+class EnergyBalanceResponse(BaseModel):
+    """Complete energy balance response for /api/generation/balance and dashboard."""
+
+    reportingPeriod: ReportingPeriodSchema
+    totals: EnergyBalanceTotalsSchema
+    households: list[HouseholdEnergyBalanceItem]
+    monthlyHistory: list[MonthlyHouseholdBalanceItem]
