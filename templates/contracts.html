@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P2P Contracts — SOLARGRID</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">SOLAR<span>GRID</span></a>
+        <nav class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('households') }}">Households</a>
+            <a href="{{ url_for('energy') }}">Energy</a>
+            <a href="{{ url_for('contracts') }}" class="active">Contracts</a>
+            <a href="{{ url_for('settlements') }}">Settlements</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1>P2P Energy Contracts</h1>
+        <p class="subtitle">
+            Create and view contracts in <code>p2p_contract</code>. MySQL enforces <code>CHECK_SELLER</code> (seller must be PROSUMER/BOTH with an ACTIVE meter) and <code>CHK_DIFFERENT_HOUSES</code>.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Create P2P Contract</h2>
+            <form method="POST" action="{{ url_for('add_contract') }}" class="form-grid" data-validate-numbers>
+                <div class="form-group">
+                    <label for="seller_house_id">Seller Household</label>
+                    <select id="seller_house_id" name="seller_house_id" required>
+                        {% for h in households %}
+                            <option value="{{ h.HouseID }}">
+                                #{{ h.HouseID }} — {{ h.OwnerName }} ({{ h.Role }}, Meter: {{ h.MeterStatus or "NONE" }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="buyer_house_id">Buyer Household</label>
+                    <select id="buyer_house_id" name="buyer_house_id" required>
+                        {% for h in households %}
+                            <option value="{{ h.HouseID }}">
+                                #{{ h.HouseID }} — {{ h.OwnerName }} ({{ h.Role }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="contract_date">Contract Date</label>
+                    <input id="contract_date" name="contract_date" type="date" required value="{{ today }}">
+                </div>
+                <div class="form-group">
+                    <label for="units_agreed">Units Agreed (kWh)</label>
+                    <input id="units_agreed" name="units_agreed" type="number" step="0.01" min="0.01" required placeholder="e.g. 10.00">
+                </div>
+                <div class="form-group">
+                    <label for="price_per_unit">Price / Unit (₹)</label>
+                    <input id="price_per_unit" name="price_per_unit" type="number" step="0.01" min="0.01" required placeholder="e.g. 5.00">
+                </div>
+                <div class="form-group">
+                    <label for="contract_status">Status</label>
+                    <select id="contract_status" name="contract_status">
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="COMPLETED">COMPLETED</option>
+                        <option value="CANCELLED">CANCELLED</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary">Create Contract</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Existing P2P Contracts</h2>
+            {% if contracts %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Contract ID</th>
+                                <th>Seller</th>
+                                <th>Buyer</th>
+                                <th>Date</th>
+                                <th>Units (kWh)</th>
+                                <th>Price / Unit</th>
+                                <th>Status</th>
+                                <th>Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in contracts %}
+                                <tr>
+                                    <td>#{{ c.ContractID }}</td>
+                                    <td>{{ c.SellerName or ("House #" ~ c.SellerHouseID) }}</td>
+                                    <td>{{ c.BuyerName or ("House #" ~ c.BuyerHouseID) }}</td>
+                                    <td>{{ c.ContractDate }}</td>
+                                    <td>{{ "%.2f"|format(c.UnitsAgreed|float) }}</td>
+                                    <td>₹{{ "%.2f"|format(c.PricePerUnit|float) }}</td>
+                                    <td>
+                                        <span class="badge {{ 'badge-green' if c.ContractStatus == 'ACTIVE' else ('badge-amber' if c.ContractStatus == 'COMPLETED' else 'badge-red') }}">
+                                            {{ c.ContractStatus }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('update_contract_status', contract_id=c.ContractID) }}" class="inline-form">
+                                            <select name="contract_status">
+                                                <option value="ACTIVE" {{ "selected" if c.ContractStatus == "ACTIVE" }}>ACTIVE</option>
+                                                <option value="COMPLETED" {{ "selected" if c.ContractStatus == "COMPLETED" }}>COMPLETED</option>
+                                                <option value="CANCELLED" {{ "selected" if c.ContractStatus == "CANCELLED" }}>CANCELLED</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-secondary btn-small">Save</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-msg">No P2P contracts found.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

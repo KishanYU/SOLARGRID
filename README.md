@@ -1,190 +1,101 @@
-# SOLARGRID — P2P Neighborhood Solar Microgrid Management System
+# SOLARGRID – P2P Neighborhood Solar Microgrid Management System
 
-**Powering Communities Through Shared Solar Energy**
-
-SOLARGRID is a full-stack peer-to-peer (P2P) neighborhood solar energy trading and microgrid management platform built with a **React + Vite** frontend and a **Python + FastAPI** backend connected to an existing **MySQL** database (`solar_microgrid_db`).
-
----
-
-## System Architecture
-
-```text
-┌──────────────────────────────┐        HTTPS / HTTP (Credentials + X-XSRF-TOKEN)        ┌─────────────────────────────────┐
-│   React 18 + Vite Frontend   │ ◄─────────────────────────────────────────────────────► │   Python FastAPI Backend        │
-│   http://localhost:5173      │      Axios (withCredentials, HttpOnly solargrid_token)  │   http://localhost:5000/api     │
-└──────────────────────────────┘                                                         └────────────────┬────────────────┘
-                                                                                                          │ SQLAlchemy 2.0
-                                                                                                          │ + PyMySQL
-                                                                                                          ▼
-                                                                                         ┌─────────────────────────────────┐
-                                                                                         │   MySQL 8 (solar_microgrid_db)  │
-                                                                                         │   7 Tables + 3 Triggers         │
-                                                                                         └─────────────────────────────────┘
-```
-
-No Node.js backend is required—the React frontend communicates directly with the FastAPI backend.
-
----
+A simple, academic DBMS mini-project built with **Python Flask**, **MySQL (`mysql-connector-python`)**, **HTML5**, **CSS3**, and minimal **Vanilla JavaScript**. It connects directly to the existing `solar_microgrid_db` MySQL database using parameterized SQL queries and preserves all existing tables, primary/foreign keys, `CHECK` and `UNIQUE` constraints, and database triggers.
 
 ## Technology Stack
 
-### Backend (`backend_python/`)
-- **Python 3.11+**, **FastAPI**, **Uvicorn**
-- **SQLAlchemy 2.0**, **PyMySQL**, **MySQL 8**
-- **Pydantic v2**, **Pydantic Settings**
-- **PyJWT**, **bcrypt** (`$2b$` / `$2a$` compatible), HttpOnly JWT cookies (`solargrid_token`), Double-Submit CSRF (`XSRF-TOKEN` / `X-XSRF-TOKEN`), Login Rate Limiting
-- **Pytest**, **HTTPX**
+- **Backend**: Python, Flask, `mysql-connector-python`, `python-dotenv`
+- **Frontend**: HTML5 (Jinja2 templates), CSS3, Vanilla JavaScript
+- **Database**: MySQL (`solar_microgrid_db`)
 
-### Frontend (`frontend/`)
-- **React 18**, **Vite**, **React Router v6**
-- **Axios**, **Tailwind CSS**, **Recharts**, **Lucide React**
-
----
-
-## Main Features
-
-- **Role-Based Portals**:
-  - **ADMIN**: Neighborhood overview, Household CRUD, 1:1 Smart Meter CRUD, User Account provisioning/activation, system-wide energy logs, P2P contracts, monthly settlements, and analytics.
-  - **PROSUMER**: Household solar generation & consumption monitoring, period-matched surplus balance, P2P selling/buying marketplace, contract completion/cancellation, and household analytics.
-  - **CONSUMER**: Household demand & deficit tracking, discovery of eligible sellers with active meters, P2P purchase contracts, settlement viewing, and analytics.
-- **Database Integrity**: Preserves existing MySQL constraints, `ON DELETE CASCADE` / `ON DELETE RESTRICT` foreign keys, and triggers (`CHECK_SELLER`, `TRG_USER_ACCOUNT_BI`, `TRG_USER_ACCOUNT_BU`), plus transactional `SELECT ... FOR UPDATE` enforcement of cumulative non-`FAILED` monthly settlement limits.
-
----
-
-## Repository Structure
+## Project Structure
 
 ```text
 SOLARGRID/
-├── backend_python/              # Complete Python FastAPI backend
-│   ├── app/
-│   │   ├── main.py              # FastAPI app, middleware, exception handlers
-│   │   ├── config.py            # Environment settings
-│   │   ├── database.py          # SQLAlchemy 2.0 engine & pooling
-│   │   ├── models/              # ORM mappings for the 7 existing tables
-│   │   ├── schemas/             # Pydantic validation & response schemas
-│   │   ├── routers/             # API routes (/api/*)
-│   │   ├── controllers/         # Request/response controllers
-│   │   ├── services/            # Business logic & transactions
-│   │   ├── middleware/          # Auth, RBAC, CSRF/Origin, rate limiting
-│   │   └── utils/               # Security, logging, exceptions, pagination
-│   ├── scripts/
-│   │   ├── check_db.py          # Read-only DB connectivity verification
-│   │   └── bootstrap_admin.py   # CLI helper to create ADMIN users
-│   ├── tests/                   # Automated Pytest suite
-│   ├── pytest.ini
-│   ├── requirements.txt
-│   ├── .env.example
-│   └── README.md                # Detailed backend & API reference
-├── frontend/                    # React + Vite frontend
-│   ├── src/
-│   ├── .env.example
-│   ├── package.json
-│   └── vite.config.js
-├── *.sql                        # Existing project SQL scripts & reference backup
+├── app.py                        # Flask routes and direct parameterized SQL queries
+├── db.py                         # MySQL connection and query helpers (mysql.connector)
+├── config.py                     # Environment variable configuration
+├── database/
+│   └── solar_microgrid_db.sql    # Reference export of the existing schema and triggers
+├── templates/
+│   ├── index.html                # Home page and MySQL connection status
+│   ├── dashboard.html            # Aggregate summary dashboard
+│   ├── households.html           # Household & meter CRUD management
+│   ├── energy.html               # Energy generation & consumption records
+│   ├── contracts.html            # P2P energy contracts management
+│   └── settlements.html          # Monthly settlement records
+├── static/
+│   ├── style.css                 # Clean light theme styling
+│   └── script.js                 # Simple delete confirmation helper
+├── requirements.txt
+├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
----
+## Database Design (Existing `solar_microgrid_db`)
 
-## Setup & Installation
+The application reads from and writes directly to the existing MySQL database without recreating tables or overriding database rules. See `database/solar_microgrid_db.sql` for the reference schema export (not executed automatically on startup).
 
-### 1. Backend Setup (`backend_python/`)
+- **Tables (7)**:
+  - `household` (`Role` CHECK: `PROSUMER`, `CONSUMER`, `BOTH`)
+  - `microgrid_meter` (`HouseID` UNIQUE 1:1 FK with `ON DELETE CASCADE`, `MeterNumber` UNIQUE, `MeterStatus` CHECK: `ACTIVE`, `INACTIVE`, `MAINTENANCE`)
+  - `energy_generation` (`UnitsGenerated >= 0`, FK to `microgrid_meter` with `ON DELETE CASCADE`)
+  - `energy_consumption` (`UnitsConsumed >= 0`, FK to `microgrid_meter` with `ON DELETE CASCADE`)
+  - `p2p_contract` (`SellerHouseID <> BuyerHouseID`, `UnitsAgreed > 0`, `PricePerUnit > 0`, `ContractStatus` CHECK: `ACTIVE`, `COMPLETED`, `CANCELLED`, FKs with `ON DELETE RESTRICT`)
+  - `monthly_settlement` (`UnitsTransferred >= 0`, `SettlementStatus` CHECK: `PENDING`, `PAID`, `FAILED`, FK to `p2p_contract` with `ON DELETE CASCADE`)
+  - `user_account` (`Email` UNIQUE, `UserRole` CHECK: `ADMIN`, `PROSUMER`, `CONSUMER`, `AccountStatus` CHECK: `ACTIVE`, `INACTIVE`)
+- **Database Triggers (3)**:
+  - `CHECK_SELLER` (`BEFORE INSERT` on `p2p_contract`) — ensures the seller household has role `PROSUMER` or `BOTH` and an `ACTIVE` meter.
+  - `TRG_USER_ACCOUNT_BI` (`BEFORE INSERT` on `user_account`) — enforces `HouseID IS NULL` for `ADMIN` and non-null `HouseID` for `PROSUMER`/`CONSUMER`.
+  - `TRG_USER_ACCOUNT_BU` (`BEFORE UPDATE` on `user_account`) — enforces the same `HouseID`/role invariant on updates.
 
-```powershell
-cd backend_python
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-```
+## Prerequisites
 
-Update `backend_python/.env` with your local MySQL credentials (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=solar_microgrid_db`) and a strong `JWT_SECRET_KEY`. Never commit `.env`.
+- Python 3.10+
+- Running MySQL Server containing `solar_microgrid_db` (accessible via MySQL Workbench as well)
 
-Verify database connectivity (read-only):
+## Setup & Run Instructions
 
-```powershell
-python scripts/check_db.py
-```
+1. **Create your local `.env` file** (do not commit `.env` to Git):
 
-If you need an initial administrator login in `user_account`:
+   ```bash
+   copy .env.example .env
+   ```
 
-```powershell
-python scripts/bootstrap_admin.py --name "Grid Admin" --email "admin@solargrid.local"
-```
+   Update `.env` with your local MySQL credentials:
 
-### 2. Frontend Setup (`frontend/`)
+   ```env
+   DB_HOST=localhost
+   DB_PORT=3306
+   DB_USER=root
+   DB_PASSWORD=your_mysql_password
+   DB_NAME=solar_microgrid_db
+   FLASK_SECRET_KEY=replace-with-a-random-local-secret
+   FLASK_PORT=5000
+   ```
 
-Ensure `frontend/.env` exists (copy from `frontend/.env.example` if needed):
+2. **Install Python dependencies**:
 
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
-```
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-Install frontend dependencies:
+3. **Start the Flask application**:
 
-```powershell
-cd frontend
-npm install
-```
+   ```bash
+   python app.py
+   ```
 
----
+4. Open `http://localhost:5000` (or `http://127.0.0.1:5000`) in your browser. Changes made in the web UI appear immediately in MySQL Workbench, and rows edited in MySQL Workbench appear on page refresh.
 
-## Running Locally
+## Application Routes
 
-### Terminal 1 — Start FastAPI Backend (port `5000`)
-
-```powershell
-cd backend_python
-.\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload --host 127.0.0.1 --port 5000
-```
-
-API interactive documentation:
-- Swagger UI: `http://localhost:5000/docs`
-- ReDoc: `http://localhost:5000/redoc`
-- Health Check: `http://localhost:5000/api/health`
-
-### Terminal 2 — Start React Frontend (port `5173`)
-
-```powershell
-cd frontend
-npm run dev
-```
-
-*(On Windows PowerShell if `npm.ps1` script execution is disabled, run `npm.cmd run dev`.)*
-
-Open `http://localhost:5173` in your browser.
-
----
-
-## Testing & Verification Commands
-
-### Backend Automated Tests
-
-```powershell
-cd backend_python
-.\.venv\Scripts\python.exe -m pytest tests/
-```
-
-### Frontend Production Build
-
-```powershell
-cd frontend
-npm run build
-```
-
-*(Or `npm.cmd run build` on Windows PowerShell.)*
-
----
-
-## Environment Variables Reference
-
-| File | Variable | Purpose |
-|---|---|---|
-| `backend_python/.env` | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Existing MySQL `solar_microgrid_db` connection |
-| `backend_python/.env` | `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT signing & expiration |
-| `backend_python/.env` | `FRONTEND_URL`, `ENVIRONMENT`, `HOST`, `PORT` | CORS origin, cookie security mode, server bind (`5000`) |
-| `frontend/.env` | `VITE_API_BASE_URL` | FastAPI base URL (`http://localhost:5000/api`) |
-
-See [backend_python/README.md](backend_python/README.md) for the complete endpoint reference and security details.
+| Route | Purpose |
+| --- | --- |
+| `GET /` | Home overview & live MySQL connection verification |
+| `GET /dashboard` | SQL aggregate summary across households, meters, energy, contracts, and settlements |
+| `GET /households` | View, add, edit, and delete households; add meters and update meter status |
+| `GET /energy` | View and record solar energy generation and consumption entries |
+| `GET /contracts` | View P2P energy contracts, create contracts (validated by `CHECK_SELLER`), and update status |
+| `GET /settlements` | View monthly settlements, add settlement entries, and update settlement status |

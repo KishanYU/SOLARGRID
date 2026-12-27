@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Settlements — SOLARGRID</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">SOLAR<span>GRID</span></a>
+        <nav class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('households') }}">Households</a>
+            <a href="{{ url_for('energy') }}">Energy</a>
+            <a href="{{ url_for('contracts') }}">Contracts</a>
+            <a href="{{ url_for('settlements') }}" class="active">Settlements</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1>Monthly Settlements</h1>
+        <p class="subtitle">View and record monthly settlement entries from <code>monthly_settlement</code> linked to <code>p2p_contract</code>.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Record Monthly Settlement</h2>
+            <form method="POST" action="{{ url_for('add_settlement') }}" class="form-grid" data-validate-numbers>
+                <div class="form-group">
+                    <label for="contract_id">Contract</label>
+                    <select id="contract_id" name="contract_id" required>
+                        {% for c in contracts %}
+                            <option value="{{ c.ContractID }}">
+                                #{{ c.ContractID }} — {{ c.SellerName or "Seller" }} to {{ c.BuyerName or "Buyer" }} ({{ "%.2f"|format(c.UnitsAgreed|float) }} kWh, {{ c.ContractStatus }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="settlement_month">Settlement Month</label>
+                    <input id="settlement_month" name="settlement_month" type="text" maxlength="20" required placeholder="e.g. February 2026">
+                </div>
+                <div class="form-group">
+                    <label for="units_transferred">Units Transferred (kWh)</label>
+                    <input id="units_transferred" name="units_transferred" type="number" step="0.01" min="0" required placeholder="e.g. 5.00">
+                </div>
+                <div class="form-group">
+                    <label for="settlement_status">Status</label>
+                    <select id="settlement_status" name="settlement_status">
+                        <option value="PENDING">PENDING</option>
+                        <option value="PAID">PAID</option>
+                        <option value="FAILED">FAILED</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary">Add Settlement</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Monthly Settlement Records</h2>
+            {% if settlements %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Settlement ID</th>
+                                <th>Contract</th>
+                                <th>Seller &rarr; Buyer</th>
+                                <th>Month</th>
+                                <th>Units Transferred</th>
+                                <th>Status</th>
+                                <th>Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in settlements %}
+                                <tr>
+                                    <td>#{{ s.SettlementID }}</td>
+                                    <td>#{{ s.ContractID }}</td>
+                                    <td>{{ s.SellerName or "N/A" }} &rarr; {{ s.BuyerName or "N/A" }}</td>
+                                    <td>{{ s.SettlementMonth }}</td>
+                                    <td>{{ "%.2f"|format(s.UnitsTransferred|float) }} kWh</td>
+                                    <td>
+                                        <span class="badge {{ 'badge-green' if s.SettlementStatus == 'PAID' else ('badge-amber' if s.SettlementStatus == 'PENDING' else 'badge-red') }}">
+                                            {{ s.SettlementStatus }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('update_settlement_status', settlement_id=s.SettlementID) }}" class="inline-form">
+                                            <select name="settlement_status">
+                                                <option value="PENDING" {{ "selected" if s.SettlementStatus == "PENDING" }}>PENDING</option>
+                                                <option value="PAID" {{ "selected" if s.SettlementStatus == "PAID" }}>PAID</option>
+                                                <option value="FAILED" {{ "selected" if s.SettlementStatus == "FAILED" }}>FAILED</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-secondary btn-small">Save</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-msg">No settlement records found.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

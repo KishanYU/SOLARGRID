@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — SOLARGRID</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">SOLAR<span>GRID</span></a>
+        <nav class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}" class="active">Dashboard</a>
+            <a href="{{ url_for('households') }}">Households</a>
+            <a href="{{ url_for('energy') }}">Energy</a>
+            <a href="{{ url_for('contracts') }}">Contracts</a>
+            <a href="{{ url_for('settlements') }}">Settlements</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1>Microgrid Dashboard</h1>
+        <p class="subtitle">Live SQL aggregate summary queried directly from <code>solar_microgrid_db</code>.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Households</div>
+                <div class="stat-value">{{ summary.total_households }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Smart Meters</div>
+                <div class="stat-value">{{ summary.total_meters }}</div>
+            </div>
+            <div class="stat-card solar">
+                <div class="stat-label">Total Energy Generated</div>
+                <div class="stat-value">{{ "%.2f"|format(summary.total_generated|float) }} kWh</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Energy Consumed</div>
+                <div class="stat-value">{{ "%.2f"|format(summary.total_consumed|float) }} kWh</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">P2P Contracts</div>
+                <div class="stat-value">{{ summary.total_contracts }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Monthly Settlements</div>
+                <div class="stat-value">{{ summary.total_settlements }}</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Household Energy Overview (SQL Join &amp; Aggregation)</h2>
+            {% if household_summary %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>House ID</th>
+                                <th>Owner Name</th>
+                                <th>Role</th>
+                                <th>Meter</th>
+                                <th>Meter Status</th>
+                                <th>Generated (kWh)</th>
+                                <th>Consumed (kWh)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in household_summary %}
+                                <tr>
+                                    <td>#{{ row.HouseID }}</td>
+                                    <td>{{ row.OwnerName }}</td>
+                                    <td><span class="badge">{{ row.Role }}</span></td>
+                                    <td>{{ row.MeterNumber or "Unassigned" }}</td>
+                                    <td>
+                                        {% if row.MeterStatus == "ACTIVE" %}
+                                            <span class="badge badge-green">{{ row.MeterStatus }}</span>
+                                        {% elif row.MeterStatus %}
+                                            <span class="badge badge-amber">{{ row.MeterStatus }}</span>
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ "%.2f"|format(row.total_gen|float) }}</td>
+                                    <td>{{ "%.2f"|format(row.total_cons|float) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-msg">No household records found.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2>User Accounts (<code>user_account</code> Reference View)</h2>
+            {% if users %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>User Role</th>
+                                <th>Linked House ID</th>
+                                <th>Account Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users %}
+                                <tr>
+                                    <td>#{{ u.UserID }}</td>
+                                    <td>{{ u.Name }}</td>
+                                    <td>{{ u.Email }}</td>
+                                    <td><span class="badge">{{ u.UserRole }}</span></td>
+                                    <td>{{ u.HouseID if u.HouseID is not none else "NULL (Admin)" }}</td>
+                                    <td>
+                                        <span class="badge {{ 'badge-green' if u.AccountStatus == 'ACTIVE' else 'badge-red' }}">
+                                            {{ u.AccountStatus }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-msg">No user accounts found.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Households &amp; Meters — SOLARGRID</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">SOLAR<span>GRID</span></a>
+        <nav class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('households') }}" class="active">Households</a>
+            <a href="{{ url_for('energy') }}">Energy</a>
+            <a href="{{ url_for('contracts') }}">Contracts</a>
+            <a href="{{ url_for('settlements') }}">Settlements</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1>Household &amp; Smart Meter Management</h1>
+        <p class="subtitle">Perform SQL SELECT, INSERT, UPDATE, and DELETE on <code>household</code> and manage 1:1 <code>microgrid_meter</code> assignments.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            {% if editing_household %}
+                <h2>Edit Household #{{ editing_household.HouseID }}</h2>
+                <form method="POST" action="{{ url_for('edit_household', house_id=editing_household.HouseID) }}" class="form-grid">
+                    <div class="form-group">
+                        <label for="owner_name">Owner Name</label>
+                        <input id="owner_name" name="owner_name" type="text" maxlength="100" required value="{{ editing_household.OwnerName }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <input id="address" name="address" type="text" maxlength="200" required value="{{ editing_household.Address }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="role">Role</label>
+                        <select id="role" name="role" required>
+                            <option value="PROSUMER" {{ "selected" if editing_household.Role == "PROSUMER" }}>PROSUMER</option>
+                            <option value="CONSUMER" {{ "selected" if editing_household.Role == "CONSUMER" }}>CONSUMER</option>
+                            <option value="BOTH" {{ "selected" if editing_household.Role == "BOTH" }}>BOTH</option>
+                        </select>
+                    </div>
+                    <div class="actions-row">
+                        <button type="submit" class="btn btn-primary">Update Household</button>
+                        <a href="{{ url_for('households') }}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            {% else %}
+                <h2>Add New Household</h2>
+                <form method="POST" action="{{ url_for('add_household') }}" class="form-grid">
+                    <div class="form-group">
+                        <label for="owner_name">Owner Name</label>
+                        <input id="owner_name" name="owner_name" type="text" maxlength="100" required placeholder="e.g. Meera Iyer">
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <input id="address" name="address" type="text" maxlength="200" required placeholder="e.g. Whitefield, Bangalore">
+                    </div>
+                    <div class="form-group">
+                        <label for="role">Role</label>
+                        <select id="role" name="role" required>
+                            <option value="PROSUMER">PROSUMER</option>
+                            <option value="CONSUMER">CONSUMER</option>
+                            <option value="BOTH">BOTH</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Add Household</button>
+                    </div>
+                </form>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2>Registered Households</h2>
+            {% if households %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>House ID</th>
+                                <th>Owner Name</th>
+                                <th>Address</th>
+                                <th>Role</th>
+                                <th>Assigned Meter</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in households %}
+                                <tr>
+                                    <td>#{{ h.HouseID }}</td>
+                                    <td>{{ h.OwnerName }}</td>
+                                    <td>{{ h.Address }}</td>
+                                    <td><span class="badge">{{ h.Role }}</span></td>
+                                    <td>
+                                        {% if h.MeterNumber %}
+                                            {{ h.MeterNumber }} ({{ h.MeterStatus }})
+                                        {% else %}
+                                            Unassigned
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('households', edit=h.HouseID) }}" class="btn btn-secondary btn-small">Edit</a>
+                                        <form method="POST" action="{{ url_for('delete_household', house_id=h.HouseID) }}" class="inline-form" data-confirm="Delete Household #{{ h.HouseID }} ({{ h.OwnerName }})? MySQL ON DELETE RESTRICT will block if contracts or users reference it.">
+                                            <button type="submit" class="btn btn-danger btn-small">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-msg">No households found.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2>Assign Smart Meter (1:1 per Household)</h2>
+            <form method="POST" action="{{ url_for('add_meter') }}" class="form-grid" style="margin-bottom: 18px;">
+                <div class="form-group">
+                    <label for="house_id">Household</label>
+                    <select id="house_id" name="house_id">
+                        <option value="">-- Unassigned (NULL) --</option>
+                        {% for h in households %}
+                            <option value="{{ h.HouseID }}">#{{ h.HouseID }} - {{ h.OwnerName }} ({{ h.Role }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="meter_number">Meter Number</label>
+                    <input id="meter_number" name="meter_number" type="text" maxlength="30" required placeholder="e.g. MTR1006">
+                </div>
+                <div class="form-group">
+                    <label for="installation_date">Installation Date</label>
+                    <input id="installation_date" name="installation_date" type="date" required value="{{ today }}">
+                </div>
+                <div class="form-group">
+                    <label for="meter_status">Status</label>
+                    <select id="meter_status" name="meter_status">
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="INACTIVE">INACTIVE</option>
+                        <option value="MAINTENANCE">MAINTENANCE</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary">Assign Meter</button>
+                </div>
+            </form>
+
+            {% if meters %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Meter ID</th>
+                                <th>Meter Number</th>
+                                <th>Household</th>
+                                <th>Installation Date</th>
+                                <th>Status</th>
+                                <th>Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in meters %}
+                                <tr>
+                                    <td>#{{ m.MeterID }}</td>
+                                    <td>{{ m.MeterNumber }}</td>
+                                    <td>{{ m.OwnerName ~ " (#" ~ m.HouseID ~ ")" if m.HouseID else "Unassigned" }}</td>
+                                    <td>{{ m.InstallationDate }}</td>
+                                    <td>
+                                        <span class="badge {{ 'badge-green' if m.MeterStatus == 'ACTIVE' else 'badge-amber' }}">
+                                            {{ m.MeterStatus }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('update_meter_status', meter_id=m.MeterID) }}" class="inline-form">
+                                            <select name="meter_status">
+                                                <option value="ACTIVE" {{ "selected" if m.MeterStatus == "ACTIVE" }}>ACTIVE</option>
+                                                <option value="INACTIVE" {{ "selected" if m.MeterStatus == "INACTIVE" }}>INACTIVE</option>
+                                                <option value="MAINTENANCE" {{ "selected" if m.MeterStatus == "MAINTENANCE" }}>MAINTENANCE</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-secondary btn-small">Save</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

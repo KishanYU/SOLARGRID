@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOLARGRID — P2P Solar Microgrid DBMS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">SOLAR<span>GRID</span></a>
+        <nav class="nav-links">
+            <a href="{{ url_for('index') }}" class="active">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('households') }}">Households</a>
+            <a href="{{ url_for('energy') }}">Energy</a>
+            <a href="{{ url_for('contracts') }}">Contracts</a>
+            <a href="{{ url_for('settlements') }}">Settlements</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h1>SOLARGRID — P2P Neighborhood Solar Microgrid Management System</h1>
+            <p class="subtitle">
+                A database-driven web application built with HTML5, CSS3, Vanilla JavaScript, Python Flask, and MySQL.
+            </p>
+            <p>
+                <strong>Database Status:</strong>
+                {% if db_connected %}
+                    <span class="badge badge-green">Connected to {{ db_name }}</span>
+                {% else %}
+                    <span class="badge badge-red">Disconnected — Check .env settings</span>
+                {% endif %}
+            </p>
+            <div class="actions-row">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Open Dashboard</a>
+                <a href="{{ url_for('households') }}" class="btn btn-secondary">Manage Households</a>
+                <a href="{{ url_for('contracts') }}" class="btn btn-secondary">View P2P Contracts</a>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Database Architecture (solar_microgrid_db)</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Table Name</th>
+                            <th>Role in Microgrid</th>
+                            <th>Key Constraints &amp; Triggers</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>household</code></td>
+                            <td>Registered neighborhood homes</td>
+                            <td>PK <code>HouseID</code>, <code>CHECK Role IN ('PROSUMER','CONSUMER','BOTH')</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>microgrid_meter</code></td>
+                            <td>1:1 smart meter per household</td>
+                            <td>PK <code>MeterID</code>, FK <code>HouseID</code> (CASCADE), <code>UNIQUE(HouseID, MeterNumber)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>energy_generation</code></td>
+                            <td>Daily solar generation readings (kWh)</td>
+                            <td>PK <code>GenerationID</code>, FK <code>MeterID</code> (CASCADE), <code>UnitsGenerated &gt;= 0</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>energy_consumption</code></td>
+                            <td>Daily electricity demand readings (kWh)</td>
+                            <td>PK <code>ConsumptionID</code>, FK <code>MeterID</code> (CASCADE), <code>UnitsConsumed &gt;= 0</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>p2p_contract</code></td>
+                            <td>Peer-to-peer solar trading agreements</td>
+                            <td>FK Seller/Buyer (RESTRICT), <code>CHK_DIFFERENT_HOUSES</code>, Trigger <code>CHECK_SELLER</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>monthly_settlement</code></td>
+                            <td>Monthly settlement accounting</td>
+                            <td>FK <code>ContractID</code> (CASCADE), <code>UnitsTransferred &gt;= 0</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>user_account</code></td>
+                            <td>System accounts and roles</td>
+                            <td>FK <code>HouseID</code> (RESTRICT), Triggers <code>TRG_USER_ACCOUNT_BI</code> &amp; <code>TRG_USER_ACCOUNT_BU</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

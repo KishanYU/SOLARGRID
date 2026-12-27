@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Monitoring — SOLARGRID</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">SOLAR<span>GRID</span></a>
+        <nav class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('households') }}">Households</a>
+            <a href="{{ url_for('energy') }}" class="active">Energy</a>
+            <a href="{{ url_for('contracts') }}">Contracts</a>
+            <a href="{{ url_for('settlements') }}">Settlements</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1>Energy Generation &amp; Consumption</h1>
+        <p class="subtitle">Record and view daily solar generation and electricity consumption from <code>energy_generation</code> and <code>energy_consumption</code>.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="two-col">
+            <section class="card">
+                <h2>Add Energy Generation</h2>
+                <form method="POST" action="{{ url_for('add_generation') }}" class="form-grid" data-validate-numbers>
+                    <div class="form-group">
+                        <label for="gen_meter_id">Smart Meter</label>
+                        <select id="gen_meter_id" name="meter_id" required>
+                            {% for m in meters %}
+                                <option value="{{ m.MeterID }}">{{ m.MeterNumber }} — {{ m.OwnerName or "Unassigned" }} ({{ m.Role or "N/A" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="generation_date">Date</label>
+                        <input id="generation_date" name="generation_date" type="date" required value="{{ today }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="units_generated">Units Generated (kWh)</label>
+                        <input id="units_generated" name="units_generated" type="number" step="0.01" min="0" required placeholder="e.g. 15.50">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Record Generation</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Add Energy Consumption</h2>
+                <form method="POST" action="{{ url_for('add_consumption') }}" class="form-grid" data-validate-numbers>
+                    <div class="form-group">
+                        <label for="cons_meter_id">Smart Meter</label>
+                        <select id="cons_meter_id" name="meter_id" required>
+                            {% for m in meters %}
+                                <option value="{{ m.MeterID }}">{{ m.MeterNumber }} — {{ m.OwnerName or "Unassigned" }} ({{ m.Role or "N/A" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="consumption_date">Date</label>
+                        <input id="consumption_date" name="consumption_date" type="date" required value="{{ today }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="units_consumed">Units Consumed (kWh)</label>
+                        <input id="units_consumed" name="units_consumed" type="number" step="0.01" min="0" required placeholder="e.g. 10.00">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Record Consumption</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <div class="two-col">
+            <section class="card">
+                <h2>Generation Records</h2>
+                {% if generations %}
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Meter</th>
+                                    <th>Owner</th>
+                                    <th>Date</th>
+                                    <th>Units (kWh)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for g in generations %}
+                                    <tr>
+                                        <td>#{{ g.GenerationID }}</td>
+                                        <td>{{ g.MeterNumber or "NULL" }}</td>
+                                        <td>{{ g.OwnerName or "Unassigned" }}</td>
+                                        <td>{{ g.GenerationDate }}</td>
+                                        <td>{{ "%.2f"|format(g.UnitsGenerated|float) }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="empty-msg">No generation records found.</p>
+                {% endif %}
+            </section>
+
+            <section class="card">
+                <h2>Consumption Records</h2>
+                {% if consumptions %}
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Meter</th>
+                                    <th>Owner</th>
+                                    <th>Date</th>
+                                    <th>Units (kWh)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for c in consumptions %}
+                                    <tr>
+                                        <td>#{{ c.ConsumptionID }}</td>
+                                        <td>{{ c.MeterNumber or "NULL" }}</td>
+                                        <td>{{ c.OwnerName or "Unassigned" }}</td>
+                                        <td>{{ c.ConsumptionDate }}</td>
+                                        <td>{{ "%.2f"|format(c.UnitsConsumed|float) }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="empty-msg">No consumption records found.</p>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

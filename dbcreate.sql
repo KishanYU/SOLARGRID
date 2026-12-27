@@ -1,1 +1,0 @@
-DROP DATABASE world_layoffs;
