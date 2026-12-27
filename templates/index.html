@@ -68,7 +68,7 @@
                         <tr>
                             <td><code>microgrid_meter</code></td>
                             <td>1:1 smart meter per household</td>
-                            <td>PK <code>MeterID</code>, FK <code>HouseID</code> (CASCADE), <code>UNIQUE(HouseID, MeterNumber)</code></td>
+                            <td>PK <code>MeterID</code>, FK <code>HouseID</code> (CASCADE), <code>UNIQUE(HouseID)</code>, <code>UNIQUE(MeterNumber)</code></td>
                         </tr>
                         <tr>
                             <td><code>energy_generation</code></td>
