@@ -101,44 +101,6 @@
                 <p class="empty-msg">No household records found.</p>
             {% endif %}
         </section>
-
-        <section class="card">
-            <h2>User Accounts (<code>user_account</code> Reference View)</h2>
-            {% if users %}
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>User ID</th>
-                                <th>Name</th>
-                                <th>Email</th>
-                                <th>User Role</th>
-                                <th>Linked House ID</th>
-                                <th>Account Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for u in users %}
-                                <tr>
-                                    <td>#{{ u.UserID }}</td>
-                                    <td>{{ u.Name }}</td>
-                                    <td>{{ u.Email }}</td>
-                                    <td><span class="badge">{{ u.UserRole }}</span></td>
-                                    <td>{{ u.HouseID if u.HouseID is not none else "NULL (Admin)" }}</td>
-                                    <td>
-                                        <span class="badge {{ 'badge-green' if u.AccountStatus == 'ACTIVE' else 'badge-red' }}">
-                                            {{ u.AccountStatus }}
-                                        </span>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% else %}
-                <p class="empty-msg">No user accounts found.</p>
-            {% endif %}
-        </section>
     </main>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>

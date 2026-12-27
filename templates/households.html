@@ -113,7 +113,7 @@
                                     </td>
                                     <td>
                                         <a href="{{ url_for('households', edit=h.HouseID) }}" class="btn btn-secondary btn-small">Edit</a>
-                                        <form method="POST" action="{{ url_for('delete_household', house_id=h.HouseID) }}" class="inline-form" data-confirm="Delete Household #{{ h.HouseID }} ({{ h.OwnerName }})? MySQL ON DELETE RESTRICT will block if contracts or users reference it.">
+                                        <form method="POST" action="{{ url_for('delete_household', house_id=h.HouseID) }}" class="inline-form" data-confirm="Delete Household #{{ h.HouseID }} ({{ h.OwnerName }})? MySQL ON DELETE RESTRICT will block if contracts reference it.">
                                             <button type="submit" class="btn btn-danger btn-small">Delete</button>
                                         </form>
                                     </td>

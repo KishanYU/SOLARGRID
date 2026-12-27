@@ -50,7 +50,6 @@ def dashboard():
         "total_settlements": 0,
     }
     household_summary = []
-    users = []
 
     try:
         summary["total_households"] = fetch_one(
@@ -98,15 +97,6 @@ def dashboard():
             ORDER BY h.HouseID
             """
         )
-
-        # Read user_account safely without selecting PasswordHash
-        users = fetch_all(
-            """
-            SELECT UserID, HouseID, Name, Email, UserRole, AccountStatus
-            FROM user_account
-            ORDER BY UserID
-            """
-        )
     except mysql.connector.Error as err:
         flash(f"Database error: {err.msg}", "error")
 
@@ -114,7 +104,6 @@ def dashboard():
         "dashboard.html",
         summary=summary,
         household_summary=household_summary,
-        users=users,
     )
 
 

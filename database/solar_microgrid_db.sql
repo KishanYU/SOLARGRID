@@ -89,26 +89,8 @@ CREATE TABLE `monthly_settlement` (
   CONSTRAINT `monthly_settlement_chk_2` CHECK (`SettlementStatus` IN ('PENDING', 'PAID', 'FAILED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- 7. USER_ACCOUNT
-CREATE TABLE `user_account` (
-  `UserID` int NOT NULL AUTO_INCREMENT,
-  `HouseID` int DEFAULT NULL,
-  `Name` varchar(100) NOT NULL,
-  `Email` varchar(150) NOT NULL,
-  `PasswordHash` varchar(255) NOT NULL,
-  `UserRole` varchar(20) NOT NULL,
-  `AccountStatus` varchar(20) DEFAULT 'ACTIVE',
-  `CreatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`UserID`),
-  UNIQUE KEY `Email` (`Email`),
-  KEY `FK_USER_HOUSEHOLD` (`HouseID`),
-  CONSTRAINT `FK_USER_HOUSEHOLD` FOREIGN KEY (`HouseID`) REFERENCES `household` (`HouseID`) ON DELETE RESTRICT,
-  CONSTRAINT `CHK_ACCOUNT_STATUS` CHECK (`AccountStatus` IN ('ACTIVE', 'INACTIVE')),
-  CONSTRAINT `CHK_USER_ROLE` CHECK (`UserRole` IN ('ADMIN', 'PROSUMER', 'CONSUMER'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
 -- ============================================================================
--- TRIGGERS
+-- TRIGGER
 -- ============================================================================
 
 DELIMITER $$
@@ -130,34 +112,6 @@ BEGIN
     IF v_valid = 0 THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Seller must be a prosumer with an active meter';
-    END IF;
-END$$
-
-CREATE TRIGGER `TRG_USER_ACCOUNT_BI`
-BEFORE INSERT ON `user_account`
-FOR EACH ROW
-BEGIN
-    IF UPPER(NEW.UserRole) = 'ADMIN' AND NEW.HouseID IS NOT NULL THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'ADMIN accounts must have HouseID set to NULL';
-    END IF;
-    IF UPPER(NEW.UserRole) IN ('PROSUMER', 'CONSUMER') AND NEW.HouseID IS NULL THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'PROSUMER and CONSUMER accounts must have a valid HouseID';
-    END IF;
-END$$
-
-CREATE TRIGGER `TRG_USER_ACCOUNT_BU`
-BEFORE UPDATE ON `user_account`
-FOR EACH ROW
-BEGIN
-    IF UPPER(NEW.UserRole) = 'ADMIN' AND NEW.HouseID IS NOT NULL THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'ADMIN accounts must have HouseID set to NULL';
-    END IF;
-    IF UPPER(NEW.UserRole) IN ('PROSUMER', 'CONSUMER') AND NEW.HouseID IS NULL THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'PROSUMER and CONSUMER accounts must have a valid HouseID';
     END IF;
 END$$
 

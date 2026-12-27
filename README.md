@@ -37,18 +37,15 @@ SOLARGRID/
 
 The application reads from and writes directly to the existing MySQL database without recreating tables or overriding database rules. See `database/solar_microgrid_db.sql` for the reference schema export (not executed automatically on startup).
 
-- **Tables (7)**:
+- **Tables (6)**:
   - `household` (`Role` CHECK: `PROSUMER`, `CONSUMER`, `BOTH`)
   - `microgrid_meter` (`HouseID` UNIQUE 1:1 FK with `ON DELETE CASCADE`, `MeterNumber` UNIQUE, `MeterStatus` CHECK: `ACTIVE`, `INACTIVE`, `MAINTENANCE`)
   - `energy_generation` (`UnitsGenerated >= 0`, FK to `microgrid_meter` with `ON DELETE CASCADE`)
   - `energy_consumption` (`UnitsConsumed >= 0`, FK to `microgrid_meter` with `ON DELETE CASCADE`)
   - `p2p_contract` (`SellerHouseID <> BuyerHouseID`, `UnitsAgreed > 0`, `PricePerUnit > 0`, `ContractStatus` CHECK: `ACTIVE`, `COMPLETED`, `CANCELLED`, FKs with `ON DELETE RESTRICT`)
   - `monthly_settlement` (`UnitsTransferred >= 0`, `SettlementStatus` CHECK: `PENDING`, `PAID`, `FAILED`, FK to `p2p_contract` with `ON DELETE CASCADE`)
-  - `user_account` (`Email` UNIQUE, `UserRole` CHECK: `ADMIN`, `PROSUMER`, `CONSUMER`, `AccountStatus` CHECK: `ACTIVE`, `INACTIVE`)
-- **Database Triggers (3)**:
+- **Database Trigger (1)**:
   - `CHECK_SELLER` (`BEFORE INSERT` on `p2p_contract`) — ensures the seller household has role `PROSUMER` or `BOTH` and an `ACTIVE` meter.
-  - `TRG_USER_ACCOUNT_BI` (`BEFORE INSERT` on `user_account`) — enforces `HouseID IS NULL` for `ADMIN` and non-null `HouseID` for `PROSUMER`/`CONSUMER`.
-  - `TRG_USER_ACCOUNT_BU` (`BEFORE UPDATE` on `user_account`) — enforces the same `HouseID`/role invariant on updates.
 
 ## Prerequisites
 
